@@ -1,4 +1,4 @@
-package com.example.finito;
+package com.gpr.project_gpr;
 
 public class Projet_request_class {
     String id_project;

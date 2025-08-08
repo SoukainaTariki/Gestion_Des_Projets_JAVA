@@ -18,6 +18,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ResourceBundle;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.nio.charset.StandardCharsets;
 
 
 public class RegisterController {
@@ -67,21 +70,44 @@ public class RegisterController {
 
     public void registerUser(){
         DatabaseConnection connectNow = new DatabaseConnection();
-        Connection connectDB = connectNow.getConnetion();
-        String firstname=FirstnameTextField.getText();
-        String lastname=lastnameTextField.getText();
-        String username=usernameTextField.getText();
-        String password=setPasswordField.getText();
-        String email=EmailFIeld.getText();
-        String insertFields="INSERT INTO users(Name, Surname, username,MDP,Email)values('";
-        String insertValues =firstname+"','"+lastname+"','"+username+"','"+password+"','"+email+"')";
-        String insertToRegister=insertFields+insertValues;
-        try {
-            Statement statement = connectDB.createStatement();
-            statement.executeUpdate(insertToRegister);
+        try (Connection connectDB = connectNow.getConnection()) {
+            if (connectDB == null) {
+                System.out.println("Connection unavailable");
+                return;
+            }
+            String sql = "INSERT INTO users(Name, Surname, username,MDP,Email) VALUES (?,?,?,?,?)";
+            try (java.sql.PreparedStatement ps = connectDB.prepareStatement(sql)) {
+                String firstname = FirstnameTextField.getText();
+                String lastname = lastnameTextField.getText();
+                String username = usernameTextField.getText();
+                String password = setPasswordField.getText();
+                String email = EmailFIeld.getText();
+                String hashedPassword = hashPassword(password);
+
+                ps.setString(1, firstname);
+                ps.setString(2, lastname);
+                ps.setString(3, username);
+                ps.setString(4, hashedPassword);
+                ps.setString(5, email);
+                ps.executeUpdate();
+            }
         }
         catch (SQLException e) {
             System.out.println(e);
+        }
+    }
+
+    private String hashPassword(String password) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(password.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : digest) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (NoSuchAlgorithmException e) {
+            return password;
         }
     }
 
